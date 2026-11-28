@@ -17,7 +17,7 @@
 
 Name:       harbour-rootree
 Version:    0.9.9
-Release:    1
+Release:    2
 Summary:    RooTree — file manager for Sailfish OS
 License:    GPLv3+ and LGPLv3 and BSD and MIT
 Group:      Applications/System
@@ -129,6 +129,10 @@ install -D -m0755 %{stagingdir}/rootree-helper %{buildroot}%{_libexecdir}/%{name
 %{_libexecdir}/%{name}/rootree-helper
 
 %changelog
+* Sat Nov 28 2026 RootGPT <166707820+RootGPT-YouTube@users.noreply.github.com> - 0.9.9-2
+- Chiudere RooTree con un video in riproduzione non la fa più andare in crash.
+- Le cartelle vuote mostrano di nuovo la loro icona.
+
 * Sat Nov 28 2026 RootGPT <166707820+RootGPT-YouTube@users.noreply.github.com> - 0.9.9-1
 - Menù a tendina come in Sailfish OS quando apri un file: tirando giù
   un'immagine, un testo, un video, o la lista dentro un archivio, compaiono

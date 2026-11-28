@@ -1,4 +1,7 @@
 #include <QDir>
+#include <csignal>
+#include <execinfo.h>
+#include <unistd.h>
 #include <QFont>
 #include <QFontDatabase>
 #include <QGuiApplication>
@@ -17,8 +20,30 @@
 #include "thumbnailer.h"
 #include "videoplayer.h"
 
+namespace {
+// Un crash (SIGBUS, SIGSEGV…) lascia nel registro la pila delle chiamate: sul
+// telefono i core dump non arrivano (la cartella è di root), e senza non si
+// saprebbe in che libreria è successo. Solo funzioni sicure nei gestori di segnale.
+void crashed(int sig)
+{
+    static const char head[] = "harbour-rootree: crash, segnale ";
+    char num[4] = { char('0' + sig / 10 % 10), char('0' + sig % 10), '\n', 0 };
+    ssize_t r = write(2, head, sizeof(head) - 1);
+    r = write(2, num, 3);
+    (void)r;
+    void *frames[48];
+    backtrace_symbols_fd(frames, backtrace(frames, 48), 2);
+    signal(sig, SIG_DFL);
+    raise(sig);
+}
+}
+
 int main(int argc, char *argv[])
 {
+    // pronta prima: backtrace() carica libgcc_s alla prima chiamata, non nel gestore
+    { void *f[2]; backtrace(f, 2); }
+    for (int sig : { SIGBUS, SIGSEGV, SIGILL, SIGFPE, SIGABRT })
+        signal(sig, crashed);
     // l'audio dei video (lettore hardware, PulseAudio): ruolo di lettore
     // multimediale, così il volume del telefono lo comanda e Sailfish lo
     // instrada e lo abbassa nelle chiamate (pa_simple non ha un proplist suo)

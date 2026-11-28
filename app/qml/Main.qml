@@ -682,7 +682,7 @@ Window {
                     Image {
                         anchors.horizontalCenter: parent.horizontalCenter
                         width: 76 * Style.dp; height: width
-                        source: pane.fm.error ? "" : "icons/tipi/pane.fm.png"
+                        source: pane.fm.error ? "" : "icons/tipi/folder.png"
                         sourceSize: Qt.size(width, height)
                         opacity: 0.45
                         layer.enabled: Style.sailfish

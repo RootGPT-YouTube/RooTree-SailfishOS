@@ -3,6 +3,7 @@
 #include <QDBusConnection>
 #include <QDBusMessage>
 #include <QDBusPendingCall>
+#include <QCoreApplication>
 #include <QGuiApplication>
 #include <QQuickWindow>
 #include <QSGImageNode>
@@ -48,6 +49,21 @@ VideoPlayer::VideoPlayer(QQuickItem *parent)
     connect(&m_poll, &QTimer::timeout, this, &VideoPlayer::poll);
     m_blanking.setInterval(blankingPauseMs);
     connect(&m_blanking, &QTimer::timeout, this, [] { mceCall("req_display_blanking_pause"); });
+
+    // Chiudendo l'app (gesto verso l'alto) col video che va, RooTree moriva con
+    // SIGBUS (POCO, 28/11 18:44:53): decoder, thread e buffer gralloc si
+    // smontavano mentre Qt distruggeva già finestra e contesto EGL. Si ferma
+    // tutto prima, con tutto ancora vivo: quando la finestra sparisce e quando
+    // l'app sta per uscire (l'ordine di RooTheater: buffer restituiti, poi decoder).
+    connect(qApp, &QCoreApplication::aboutToQuit, this, &VideoPlayer::stop);
+    connect(this, &QQuickItem::windowChanged, this, [this](QQuickWindow *w) {
+        if (!w)
+            return;
+        connect(w, &QWindow::visibleChanged, this, [this](bool visible) {
+            if (!visible && m_mode != None)
+                stop();
+        });
+    });
 
     // il motore hardware di RooTheater: il backend (thread suoi) e la superficie
     // che disegna senza copie, figlia di questo elemento
