@@ -4,6 +4,7 @@
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
+#include <QQuickWindow>
 #include <QUrl>
 
 #include "filesystem.h"
@@ -14,9 +15,17 @@
 #include "searchmodel.h"
 #include "syncs.h"
 #include "thumbnailer.h"
+#include "videoplayer.h"
 
 int main(int argc, char *argv[])
 {
+    // l'audio dei video (lettore hardware, PulseAudio): ruolo di lettore
+    // multimediale, così il volume del telefono lo comanda e Sailfish lo
+    // instrada e lo abbassa nelle chiamate (pa_simple non ha un proplist suo)
+    if (qEnvironmentVariableIsEmpty("PULSE_PROP"))
+        qputenv("PULSE_PROP", "media.role=x-maemo");
+    // il lettore hardware disegna con OpenGL (QSGRenderNode con EGLImage)
+    QQuickWindow::setGraphicsApi(QSGRendererInterface::OpenGL);
     QGuiApplication app(argc, argv);
     app.setOrganizationName(QStringLiteral("com.github.RootGPT_YouTube"));
     app.setApplicationName(QStringLiteral("rootree"));
@@ -34,6 +43,7 @@ int main(int argc, char *argv[])
 
     qmlRegisterType<FolderModel>("RooTree", 1, 0, "FolderModel");
     qmlRegisterType<SearchModel>("RooTree", 1, 0, "SearchModel");
+    qmlRegisterType<VideoPlayer>("RooTree", 1, 0, "VideoPlayer");
     FileSystem fs;
     JobManager jobs;
     qmlRegisterSingletonInstance("RooTree", 1, 0, "Fs", &fs);

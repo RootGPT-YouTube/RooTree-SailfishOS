@@ -247,6 +247,7 @@ Window {
     function openRemote(e) {
         var mime = Opener.mimeType(e.name)
         if (e.category === "text" || e.category === "code" || mime === "text/plain") {
+            textViewer.deletable = false
             textViewer.openFor(e.path)
             return
         }
@@ -272,9 +273,10 @@ Window {
         if (r.action === "share") {
             if (!Opener.share(files) && Opener.lastError()) win.showSandboxError()
         } else if (r.entry.category === "image") {
+            imageViewer.deletable = false
             imageViewer.openAt([{ path: files[0], name: r.entry.name, size: r.entry.size, mtime: r.entry.mtime }], 0)
         } else {
-            openFile({ path: files[0], name: r.entry.name, category: r.entry.category })
+            openFile({ path: files[0], name: r.entry.name, category: r.entry.category, size: r.entry.size, mtime: r.entry.mtime }, true)
         }
         return true
     }
@@ -286,17 +288,24 @@ Window {
             toast.show(Style.t("Impossibile aprire: ", "Cannot open: ") + Fs.lastError(), true)
             return
         }
-        if (e.category === "image")
+        if (e.category === "image") {
+            imageViewer.deletable = false
             imageViewer.openAt([{ path: p, name: e.name, size: e.size, mtime: e.mtime }], 0)
-        else
-            openFile({ path: p, name: e.name, category: e.category })
+        } else
+            openFile({ path: p, name: e.name, category: e.category, size: e.size, mtime: e.mtime }, true)
     }
-    function openFile(e) {
+    // `cached`: il file è una copia (estratta da un archivio o scaricata da un
+    // server): nel menù a tendina dei visori non c'è «Elimina»
+    function openFile(e, cached) {
         var mime = Opener.mimeType(e.path)
+        textViewer.deletable = cached !== true
+        videoViewer.deletable = cached !== true
         if (e.category === "image" && mime !== "image/svg+xml")
             openImages(e.path)
         else if (e.category === "text" || e.category === "code" || mime === "text/plain")
             textViewer.openFor(e.path)
+        else if (e.category === "video")
+            videoViewer.openFor(e.path, { name: e.name, size: e.size, mtime: e.mtime })
         else if (!Opener.openDefault(e.path)) {
             if (mime.indexOf("text/") === 0)
                 textViewer.openFor(e.path)
@@ -324,14 +333,44 @@ Window {
                 at = list.length
             list.push({ path: e.path, name: e.name, size: e.size, mtime: e.mtime })
         }
+        imageViewer.deletable = true
         imageViewer.openAt(list, at)
     }
 
+    // ── il menù a tendina dei visori e degli archivi (0.9.9, richiesta
+    // dell'utente del 28/11). Le voci dall'alto: si accende per prima l'ultima,
+    // «Apri», la più vicina al contenuto; «Elimina» è la più lontana, in cima
+    // (e chiede comunque conferma). Un file su un server (aperto per leggerlo
+    // lì) non ha menù: le app di Sailfish non lo vedono.
+    function fileMenu(path, deletable) {
+        if (!path || path.indexOf("/@remote/") === 0) return []
+        var m = []
+        if (deletable) m.push({ key: "delete", text: Style.t("Elimina", "Delete"), icon: "delete", danger: true })
+        m.push({ key: "share", text: Style.t("Condividi", "Share"), icon: "share" })
+        m.push({ key: "openwith", text: Style.t("Apri con…", "Open with…"), icon: "openwith" })
+        m.push({ key: "open", text: Style.t("Apri", "Open"), icon: "open" })
+        return m
+    }
+    // `done`: cosa fare dopo l'eliminazione (togliere la foto, chiudere il visore…)
+    function fileAction(key, path, done) {
+        if (key === "open") {
+            if (!Opener.openDefault(path)) openWith.openFor(path)
+            else if (Opener.lastError()) win.showSandboxError()
+        } else if (key === "openwith") {
+            openWith.openFor(path)
+        } else if (key === "share") {
+            if (!Opener.share([path]) && Opener.lastError()) win.showSandboxError()
+        } else if (key === "delete") {
+            askDelete([path], done)
+        }
+    }
+
     // Elimina: nel cestino, o definitivo con la casella (scelta dell'utente del 12/11)
-    function deleteSelected() {
-        var list = folder.selectedPaths()
+    function deleteSelected() { askDelete(folder.selectedPaths()) }
+    function askDelete(list, done) {
         confirm.paths = list
         confirm.hint = Fs.trashHint(list)
+        confirm.done = done || null
         forever.checked = false
         confirm.open()
     }
@@ -512,7 +551,10 @@ Window {
                     readonly property int columns: Math.max(3, Math.floor(width / (92 * Style.dp)))
                     cellWidth: width / columns
                     cellHeight: cellWidth * 0.72 + 50 * Style.dp
-                    boundsBehavior: Flickable.StopAtBounds
+                    // dentro un archivio, tirando giù dalla cima scende il menù a tendina
+                    boundsBehavior: archiveMenu.active ? Flickable.DragOverBounds : Flickable.StopAtBounds
+                    boundsMovement: Flickable.StopAtBounds
+                    transform: Translate { y: grid.visible ? archiveMenu.pull : 0 }
                     delegate: Item {
                         width: grid.cellWidth
                         height: grid.cellHeight
@@ -570,7 +612,9 @@ Window {
                     visible: settings.view === "list"
                     anchors.fill: parent
                     model: visible ? pane.fm : null
-                    boundsBehavior: Flickable.StopAtBounds
+                    boundsBehavior: archiveMenu.active ? Flickable.DragOverBounds : Flickable.StopAtBounds
+                    boundsMovement: Flickable.StopAtBounds
+                    transform: Translate { y: list.visible ? archiveMenu.pull : 0 }
                     delegate: Rectangle {
                         width: list.width
                         height: Style.row
@@ -612,6 +656,20 @@ Window {
                             onClicked: win.activate(index)
                             onPressAndHold: pane.fm.toggleSelected(index)
                         }
+                    }
+                }
+
+                // dentro un archivio: il menù a tendina dell'archivio stesso
+                // (Apri, Apri con…, Condividi, Elimina), a qualunque livello
+                PulleyMenu {
+                    id: archiveMenu
+                    anchors { left: parent.left; right: parent.right; top: parent.top }
+                    flickable: settings.view === "grid" ? grid : list
+                    active: pane.fm.archive !== "" && !win.selecting
+                    model: active ? win.fileMenu(pane.fm.archive, true) : []
+                    onTriggered: function (key) {
+                        var arch = pane.fm.archive, t = index
+                        win.fileAction(key, arch, function () { win.goIn(t, Fs.parentOf(arch)) })
                     }
                 }
 
@@ -1735,11 +1793,27 @@ Window {
     TrashSheet { id: trashSheet; store: settings; onRestored: win.refreshAll() }
     ImageViewer {
         id: imageViewer
+        property bool deletable: true
+        menuModel: win.fileMenu(item.path, deletable)
         onOpenWithRequested: function (p) { openWith.openFor(p) }
         onPropertiesRequested: function (p) { properties.openFor([p]) }
+        onMenuTriggered: function (key, p) { win.fileAction(key, p, function () { imageViewer.removeCurrent() }) }
+    }
+    VideoViewer {
+        id: videoViewer
+        property bool deletable: true
+        menuModel: win.fileMenu(path, deletable)
+        onOpenWithRequested: function (p) { openWith.openFor(p) }
+        onMenuTriggered: function (key, p) {
+            if (key !== "delete") videoViewer.pausePlayback()
+            win.fileAction(key, p, function () { videoViewer.close() })
+        }
     }
     TextViewer {
         id: textViewer
+        property bool deletable: true
+        menuModel: win.fileMenu(path, deletable)
+        onMenuTriggered: function (key, p) { win.fileAction(key, p, function () { textViewer.close() }) }
         onOpenWithRequested: function (p) { openWith.openFor(p) }
         onMessage: function (text, isError) { toast.show(text, isError) }
         onSaved: folder.refresh()
@@ -1849,11 +1923,16 @@ Window {
             visible: confirm.canTrash && confirm.canForever
             text: Style.t("Elimina definitivamente", "Delete permanently")
         }
+        // dal menù a tendina: cosa fare dopo (es. togliere la foto dal visore)
+        property var done: null
         onChosen: function (role) {
+            var after = done
+            done = null
             if (role === "danger") {
                 if (toTrash) Jobs.trash(paths)
                 else Jobs.remove(paths)
                 folder.clearSelection()
+                if (after) after()
             }
         }
     }

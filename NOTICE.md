@@ -22,6 +22,10 @@ Contiene o usa anche:
 | libbz2-rs-sys (porting in Rust di bzip2) | licenza bzip2 1.0.6 (stile BSD) | dipendenza di `rust/`, inclusa nel binario |
 | GStreamer 1.x (anteprime dei video) | LGPL-2.1-or-later | non incluso: librerie di sistema di Sailfish OS, collegate dinamicamente |
 | poppler (anteprime dei PDF) | GPL-2.0-or-later | non incluso: libreria di sistema di Sailfish OS, collegata dinamicamente |
+| Il motore del lettore video hardware (`app/src/droid/`: DroidCodec, DroidCodecBackend, DroidVideoSink), da RooTheater © 2026 RootGPT | GPL-3.0-or-later | `app/src/droid/`; DroidVideoSink rifatto per Qt 6 — https://github.com/RootGPT-YouTube/RooTheater-SailfishOS |
+| FFmpeg 7.0.2 (libavformat, libavcodec, libavutil, libswresample): legge i video e decodifica l'audio per il lettore hardware | LGPL-3.0-or-later (compilato con `--enable-version3`, **senza** `--enable-gpl` né encoder GPL) | **incluso**: librerie statiche collegate nel binario, le stesse di RooTheater (compilate con `scripts/build-ffmpeg.sh` di RooTheater da ffmpeg.org 7.0.2; binari e sorgenti nella release `vendor-1.2.0` di RooTheater). Testi in `licenses/ffmpeg/` |
+| droidmedia (il decoder video del telefono, via libhybris) | Apache-2.0 | collegato alla libreria di sistema del telefono, non incluso nel pacchetto — https://github.com/sailfishos/droidmedia. Testo in `licenses/droidmedia/` |
+| PulseAudio (libpulse-simple: l'audio del lettore hardware) | LGPL-2.1-or-later | non incluso: libreria di sistema di Sailfish OS, collegata dinamicamente |
 | Qt 6.12 e le librerie che gli servono | LGPL-3.0 e altre | **incluso** in `/home/rootree/qt6`: dettagli nella sezione qui sotto |
 
 Le dipendenze indirette dei crate (360 in tutto, versioni esatte in

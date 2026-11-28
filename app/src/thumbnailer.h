@@ -22,6 +22,8 @@ private:
 };
 
 namespace thumbnailer {
+// GStreamer acceso una volta sola, coi decodificatori droid esclusi (anche il lettore video)
+void initGstreamer();
 // l'anteprima di `path` entro `size` px di lato (dalla cache, o fatta ora);
 // un'immagine nulla se il tipo non si sa leggere o il file è rotto
 QImage thumbnail(const QString &path, int size);

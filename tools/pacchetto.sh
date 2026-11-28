@@ -44,6 +44,8 @@ sb2 -t "$RT" gcc -O2 -Wall -DAPP_EXEC='"/home/rootree/app/harbour-rootree"' -DAP
     -DRUNTIME='"/home/rootree/qt6"' -o "$S/launcher" "$R/packaging/qt6/launcher.c"
 sb2 -t "$RT" strip "$S/launcher"
 cp "$R/rpm/harbour-rootree.desktop" "$R/LICENSE" "$R/NOTICE.md" "$S/"
+# 0.9.9: i testi delle licenze di ffmpeg e droidmedia (lettore video hardware)
+cp -r "$R/licenses" "$S/"
 for s in 86 108 128 172 256; do
     mkdir -p "$S/icons/${s}x${s}"
     cp "$R/grafica/${s}x${s}/harbour-rootree.png" "$S/icons/${s}x${s}/"

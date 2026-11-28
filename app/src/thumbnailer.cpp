@@ -22,6 +22,24 @@
 
 #include "qtrust.h"
 
+namespace thumbnailer {
+void initGstreamer()
+{
+    static std::once_flag once;
+    std::call_once(once, [] {
+        gst_init(nullptr, nullptr);
+        GstRegistry *reg = gst_registry_get();
+        GList *features = gst_registry_get_feature_list(reg, GST_TYPE_ELEMENT_FACTORY);
+        for (GList *l = features; l; l = l->next) {
+            GstPluginFeature *f = GST_PLUGIN_FEATURE(l->data);
+            if (g_str_has_prefix(gst_plugin_feature_get_name(f), "droid"))
+                gst_plugin_feature_set_rank(f, GST_RANK_NONE);
+        }
+        gst_plugin_feature_list_free(features);
+    });
+}
+}
+
 namespace {
 
 // ── la cache freedesktop: large (256 px) o normal (128 px), nome = md5 dell'URI,
@@ -92,21 +110,7 @@ QImage fromImage(const QString &path, int size)
 
 // ── video: un fotogramma al 10% con GStreamer (quello di sistema), in software:
 // i decodificatori hardware droid danno buffer che videoconvert non legge
-void initGst()
-{
-    static std::once_flag once;
-    std::call_once(once, [] {
-        gst_init(nullptr, nullptr);
-        GstRegistry *reg = gst_registry_get();
-        GList *features = gst_registry_get_feature_list(reg, GST_TYPE_ELEMENT_FACTORY);
-        for (GList *l = features; l; l = l->next) {
-            GstPluginFeature *f = GST_PLUGIN_FEATURE(l->data);
-            if (g_str_has_prefix(gst_plugin_feature_get_name(f), "droid"))
-                gst_plugin_feature_set_rank(f, GST_RANK_NONE);
-        }
-        gst_plugin_feature_list_free(features);
-    });
-}
+void initGst() { thumbnailer::initGstreamer(); }
 
 QImage fromVideo(const QString &path, int size)
 {

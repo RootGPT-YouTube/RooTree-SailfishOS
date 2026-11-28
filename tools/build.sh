@@ -11,7 +11,7 @@ ARCH=${1:-aarch64}
 RUST_OUT=$R/rust/target/$RUST_TARGET/release
 B=$R/build-$ARCH
 mkdir -p "$B"
-sb2 -t "$SFOS_TARGET" cmake -S "$R/app" -B "$B" -DCMAKE_BUILD_TYPE=Release -DRUST_LIB_DIR="$RUST_OUT"
+sb2 -t "$SFOS_TARGET" cmake -S "$R/app" -B "$B" -DCMAKE_BUILD_TYPE=Release -DRUST_LIB_DIR="$RUST_OUT" -DFFMPEG_ARCH="$ARCH"
 sb2 -t "$SFOS_TARGET" cmake --build "$B" -j12
 sb2 -t "$SFOS_TARGET" strip "$B/harbour-rootree"
 file "$B/harbour-rootree"

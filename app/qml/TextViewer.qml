@@ -39,6 +39,9 @@ Popup {
     readonly property bool canEdit: content.text !== undefined && !content.truncated
                                     && (Fs.isWritable(path) || Fs.rootActive)
     signal openWithRequested(string path)
+    // il menù a tendina (PulleyMenu), solo leggendo: le voci e cosa si è scelto
+    property var menuModel: []
+    signal menuTriggered(string key, string path)
     signal message(string text, bool isError)
     signal saved()
 
@@ -114,7 +117,11 @@ Popup {
             // spazio in fondo per il disco della maniglia sotto l'ultima riga
             contentHeight: body.implicitHeight + 2 * Style.margin + handles.knob * 2
             clip: true
-            boundsBehavior: Flickable.StopAtBounds
+            // in cima, tirando giù, scende il menù a tendina (non in modifica)
+            flickableDirection: contentWidth > width ? Flickable.HorizontalAndVerticalFlick : Flickable.VerticalFlick
+            boundsBehavior: menu.active ? Flickable.DragOverBounds : Flickable.StopAtBounds
+            boundsMovement: Flickable.StopAtBounds
+            transform: Translate { y: menu.pull }
             visible: viewer.content.text !== undefined
             onContentYChanged: if (!viewer.editing) viewer.readY = contentY
             TextEdit {
@@ -210,6 +217,14 @@ Popup {
             }
             // dentro il contenuto: scorrono insieme al testo, sopra i tocchi
             SelectionHandles { id: handles; field: body; z: 5; onTapped: function (x, y) { touch.place({ x: x, y: y }) } }
+        }
+        PulleyMenu {
+            id: menu
+            anchors { left: parent.left; right: parent.right; top: bar.bottom }
+            flickable: flick
+            active: !viewer.editing && viewer.menuModel.length > 0 && flick.visible
+            model: viewer.menuModel
+            onTriggered: function (key) { viewer.menuTriggered(key, viewer.path) }
         }
         // cosa fare con la selezione: Tutto, Copia; in modifica anche Taglia e Incolla
         Rectangle {

@@ -16,8 +16,8 @@
 %define __brp_strip_comment_note %{nil}
 
 Name:       harbour-rootree
-Version:    0.9.8
-Release:    4
+Version:    0.9.9
+Release:    1
 Summary:    RooTree — file manager for Sailfish OS
 License:    GPLv3+ and LGPLv3 and BSD and MIT
 Group:      Applications/System
@@ -39,6 +39,9 @@ Requires:   /usr/bin/lca-tool
 # RAR e formati rari (iso, cpio, cab...): libarchive, caricata a runtime con
 # dlopen (zip, tar.* e 7z invece sono nel binario)
 Requires:   libarchive
+# il lettore video hardware (0.9.9, da RooTheater): droidmedia è nel binario
+# (statica) e raggiunge il decoder del telefono via libhybris; niente Requires,
+# come RooTheater: dove manca, il lettore passa da solo a GStreamer
 # il Qt incluso: le librerie di sistema che non porta (SISTEMA in
 # packaging/qt6/assembla.py), come le chiedeva rootgpt-qt6-runtime
 %ifarch aarch64
@@ -60,6 +63,8 @@ Requires:   libpoppler-cpp.so.2()(64bit)
 Requires:   libssl.so.3()(64bit)
 Requires:   libcrypto.so.3()(64bit)
 Requires:   libz.so.1()(64bit)
+Requires:   libpulse-simple.so.0()(64bit)
+Requires:   libpulse.so.0()(64bit)
 %else
 Requires:   libEGL.so.1
 Requires:   libGLESv2.so.2
@@ -78,6 +83,8 @@ Requires:   libgobject-2.0.so.0
 Requires:   libpoppler-cpp.so.2
 Requires:   libssl.so.3
 Requires:   libcrypto.so.3
+Requires:   libpulse-simple.so.0
+Requires:   libpulse.so.0
 Requires:   libz.so.1
 %endif
 
@@ -105,6 +112,7 @@ for s in 86 108 128 172 256; do
 done
 install -D -m0644 %{stagingdir}/LICENSE %{buildroot}%{_defaultlicensedir}/%{name}/LICENSE
 install -D -m0644 %{stagingdir}/NOTICE.md %{buildroot}%{_defaultlicensedir}/%{name}/NOTICE.md
+cp -r %{stagingdir}/licenses %{buildroot}%{_defaultlicensedir}/%{name}/licenses
 # non setuid: lo avvia devel-su, dopo la password di sviluppatore
 install -D -m0755 %{stagingdir}/rootree-helper %{buildroot}%{_libexecdir}/%{name}/rootree-helper
 
@@ -112,6 +120,7 @@ install -D -m0755 %{stagingdir}/rootree-helper %{buildroot}%{_libexecdir}/%{name
 %defattr(-,root,root,-)
 %license %{_defaultlicensedir}/%{name}/LICENSE
 %license %{_defaultlicensedir}/%{name}/NOTICE.md
+%license %{_defaultlicensedir}/%{name}/licenses
 %{_bindir}/%{name}
 %{_apphome}
 %{_datadir}/applications/%{name}.desktop
@@ -120,6 +129,18 @@ install -D -m0755 %{stagingdir}/rootree-helper %{buildroot}%{_libexecdir}/%{name
 %{_libexecdir}/%{name}/rootree-helper
 
 %changelog
+* Sat Nov 28 2026 RootGPT <166707820+RootGPT-YouTube@users.noreply.github.com> - 0.9.9-1
+- Menù a tendina come in Sailfish OS quando apri un file: tirando giù
+  un'immagine, un testo, un video, o la lista dentro un archivio, compaiono
+  Apri, Apri con…, Condividi ed Elimina. La voce si accende mentre tiri e si
+  esegue quando lasci il dito; Elimina chiede sempre conferma.
+- Lettore video dentro RooTree: un tocco mostra e nasconde i comandi, il disco
+  al centro avvia e ferma, la barra in basso si trascina per spostarsi. Usa il
+  decoder hardware del telefono (lo stesso motore di RooTheater) e, se un video
+  non lo accetta, passa da solo alla decodifica software. I video della
+  fotocamera si vedono dritti, lo schermo resta acceso mentre guardi e il
+  video si ferma se passi a un'altra app.
+
 * Sun Nov 22 2026 RootGPT <166707820+RootGPT-YouTube@users.noreply.github.com> - 0.9.8-4
 - Swipe fra le schede: se lasci il dito prima di metà schermo, si torna alla
   scheda di partenza; oltre metà, o con un colpo svelto, si passa all'altra.

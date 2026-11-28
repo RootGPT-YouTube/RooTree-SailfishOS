@@ -22,7 +22,7 @@ QtObject {
     function join(d, n) { return d + "/" + n }
     property var madeDirs: []
     function makeDir(parent, name) { var a = madeDirs.slice(); a.push(parent + "/" + name); madeDirs = a; return "" }
-    function isArchive(n) { return false }
+    function isArchive(n) { return /\.zip$/.test(n) }
     function archiveOf(p) { return "" }
     function trashSetDays(d) {}
     function trashPurge() {}

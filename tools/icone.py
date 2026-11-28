@@ -28,6 +28,8 @@ PULSANTI = {
     "lock": ("solid", "lock"), "link": ("solid", "link"), "folder": ("solid", "folder"),
     "share": ("solid", "share-alt"), "openwith": ("solid", "external-link-alt"), "wrap": ("solid", "align-left"),
     "image": ("regular", "image"), "sync": ("solid", "exchange-alt"), "eject": ("solid", "eject"),
+    # 0.9.9: il lettore video e la voce «Apri» del menù a tendina
+    "play": ("solid", "play"), "pause": ("solid", "pause"), "open": ("regular", "folder-open"),
 }
 
 
