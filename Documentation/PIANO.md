@@ -603,3 +603,18 @@ Dopo ogni fase ci si ferma e si avvisa l'utente (25/10).
   sempre avanti nella direzione del dito; `SnapToItem` torna alla pagina più vicina e un colpo svelto passa comunque.
   Provato sul POCO col dito sintetico (lento 40% resta, lento 60% passa, veloce passa; prima lento 37% passava); sul banco
   PC il caso lento non è verificabile (orari finti di QTest ⇒ Flickable vede un lancio). Installata, `rpm -V` vuoto.
+- **28/11 — 0.9.9 (finale 0.9.9-6, commit `f982bd6`): menù a tendina, lettore video, lettore PDF.** Richieste dell'utente.
+  - **Menù a tendina** stile Silica (`PulleyMenu.qml`, overshoot della Flickable ×2 = segue il dito) nei visori
+    d'immagini, testo (in lettura), video, PDF e dentro gli archivi (riferito all'archivio intero): Apri, Apri con…,
+    Condividi, Elimina (con conferma; non per le copie in cache).
+  - **Lettore video** (`VideoViewer.qml`, `videoplayer.cpp`): motore hardware **preso da RooTheater** (`app/src/droid/`:
+    droidmedia + ffmpeg statico di RooTheater + PulseAudio, A/V sincronizzati) con la superficie senza copie rifatta per
+    Qt 6 (`QSGRenderNode`); ripiego automatico su GStreamer in software. Avvia/ferma e barra in basso (0.9.9-3, utente).
+    Crash chiudendo l'app col video che va: 0.9.9-2 (fermo prima, finestra nascosta/aboutToQuit) e 0.9.9-4 (lucchetto
+    unico fra render() e stop del decoder: in Qt 6 il disegno gira in parallelo all'interfaccia).
+  - **Lettore PDF** (`PdfViewer.qml`, `pdf.cpp`, poppler di sistema): pagine in colonna, pizzico e doppio tocco, numero
+    di pagina, protetti ⇒ «Apri con…».
+  - Verifica: banco nuovo `tools/collaudo-tendina` (tocchi veri sul PC, TUTTO OK; altri banchi OK); sul POCO l'utente:
+    «funziona» (video H.264 720p in HW fluido, PDF). Gestore dei crash con PC/LR/mappa nel registro.
+  - Non provato: tema Sailfish dei visori nuovi, rotazione dei video della fotocamera e ripiego GStreamer sul telefono,
+    armv7hl su un telefono. Corretto anche: icona delle cartelle vuote persa dalla 0.9.8-1 (`pane.fm.png`).
