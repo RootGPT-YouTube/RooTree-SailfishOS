@@ -50,6 +50,11 @@ I hereby disclaim any and all responsibility for the application, its functional
 - **Trash** for local and remote deletions.
 - **Previews**: images (also WebP, TIFF, BMP), videos and PDFs; an image viewer
   with swipe and pinch-zoom, and a **text editor**.
+- **Video player and PDF reader** inside the app: videos use the phone's
+  hardware decoder (the engine of RooTheater, with a software fallback), PDFs
+  scroll page by page with pinch-zoom.
+- **Pull-down menu** in the viewers, as in Sailfish OS: Open, Open with…,
+  Share, Delete (also inside an archive, for the archive itself).
 - **Archives**: create and extract ZIP, TAR (gz, bz2, xz, zst) and 7z, browse
   an archive like a folder; RAR, ISO and cpio are extracted through the
   system's `bsdtar`.
@@ -99,13 +104,18 @@ sfdk engine exec -- tools/build.sh aarch64       # Rust core + Qt app
 sfdk engine exec -- tools/pacchetto.sh aarch64   # RPMs into RPMS/
 ```
 
+The video player links the static FFmpeg 7.0.2 libraries built by
+[RooTheater](https://github.com/RootGPT-YouTube/RooTheater-SailfishOS)
+(`scripts/build-ffmpeg.sh` there): the build expects the RooTheater folder
+next to this one, or `-DFFMPEG_DIR=<…/ffmpeg>`.
+
 The Rust core has its own tests: `cargo test` in `rust/`.
 
 ### License
 
 RooTree is free software under the **GNU General Public License v3.0 or later**
 (see [LICENSE](LICENSE)). Third-party components — Rust crates, the bundled
-libssh2 and zstd, Font Awesome icons, the Rajdhani font, Qt 6 — and their
+libssh2 and zstd, FFmpeg, droidmedia, Font Awesome icons, the Rajdhani font, Qt 6 — and their
 licenses are listed in [NOTICE.md](NOTICE.md).
 
 ---
@@ -141,6 +151,11 @@ Con la presente declino ogni responsabilità relativa all'applicazione, al suo f
 - **Cestino** per quello che si elimina, in locale e in remoto.
 - **Anteprime**: immagini (anche WebP, TIFF, BMP), video e PDF; visore delle
   immagini con scorrimento e zoom a due dita, ed **editor di testo**.
+- **Lettore video e lettore PDF** dentro l'app: i video usano il decoder
+  hardware del telefono (il motore di RooTheater, con ripiego in software), i
+  PDF si scorrono pagina dopo pagina con lo zoom a due dita.
+- **Menù a tendina** nei visori, come in Sailfish OS: Apri, Apri con…,
+  Condividi, Elimina (anche dentro un archivio, per l'archivio stesso).
 - **Archivi**: crea ed estrai ZIP, TAR (gz, bz2, xz, zst) e 7z, sfoglia un
   archivio come una cartella; RAR, ISO e cpio si estraggono con il `bsdtar`
   di sistema.
@@ -191,11 +206,16 @@ sfdk engine exec -- tools/build.sh aarch64       # nucleo Rust + app Qt
 sfdk engine exec -- tools/pacchetto.sh aarch64   # RPM in RPMS/
 ```
 
+Il lettore video collega le librerie statiche di FFmpeg 7.0.2 compilate da
+[RooTheater](https://github.com/RootGPT-YouTube/RooTheater-SailfishOS)
+(`scripts/build-ffmpeg.sh` lì): la build si aspetta la cartella di RooTheater
+accanto a questa, oppure `-DFFMPEG_DIR=<…/ffmpeg>`.
+
 Il nucleo Rust ha i suoi test: `cargo test` in `rust/`.
 
 ### Licenza
 
 RooTree è software libero sotto la **GNU General Public License v3.0 o
 successiva** (vedi [LICENSE](LICENSE)). I componenti di terze parti — crate
-Rust, libssh2 e zstd incluse, icone Font Awesome, font Rajdhani, Qt 6 — e le
+Rust, libssh2 e zstd incluse, FFmpeg, droidmedia, icone Font Awesome, font Rajdhani, Qt 6 — e le
 loro licenze sono elencati in [NOTICE.md](NOTICE.md).
