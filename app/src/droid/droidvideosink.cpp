@@ -111,20 +111,20 @@ public:
 
     void releaseResources() override
     {
-        // le immagini (anche quella in vista) e poi i buffer ritirati
+        // le immagini (anche quella in vista) e poi i buffer ritirati, sotto il
+        // lucchetto come render()
+        QMutexLocker guard(&m_st->mutex);
         std::vector<void *> dead;
-        {
-            QMutexLocker l(&m_st->mutex);
-            dead.swap(m_st->deadImages);
-            if (m_st->currentImage) {
-                dead.push_back(m_st->currentImage);
-                m_st->currentImage = nullptr;
-            }
+        dead.swap(m_st->deadImages);
+        if (m_st->currentImage) {
+            dead.push_back(m_st->currentImage);
+            m_st->currentImage = nullptr;
         }
         if (pEglDestroyImageKHR && eglGetCurrentContext() != EGL_NO_CONTEXT)
             for (void *img : dead)
                 pEglDestroyImageKHR(eglGetCurrentDisplay(), img);
-        m_st->destroyRetired();
+        destroyRetiredLocked();
+        guard.unlock();
         if (eglGetCurrentContext() != EGL_NO_CONTEXT) {
             if (m_texture) glDeleteTextures(1, &m_texture);
             if (m_vbo) glDeleteBuffers(1, &m_vbo);
@@ -135,17 +135,21 @@ public:
 
     void render(const RenderState *state) override
     {
+        // ⛔ 28/11 (POCO, SIGSEGV chiudendo l'app col video che va): in Qt 6
+        //   render() gira IN PARALLELO all'interfaccia (in RooTheater, Qt 5, lo
+        //   scambio stava nella sincronizzazione, a interfaccia ferma). reset()
+        //   restituiva i buffer e il decoder veniva distrutto mentre qui se ne
+        //   prendeva uno e lo si legava: poi lo si restituiva a un decoder morto.
+        //   Ora tutto il lavoro sui buffer avviene sotto lo stesso lucchetto di
+        //   reset()/presentBuffer(): un reset aspetta la fine del disegno, e dopo
+        //   il reset qui non c'è più nessun buffer del decoder vecchio.
+        QMutexLocker guard(&m_st->mutex);
         EGLDisplay dpy = eglGetCurrentDisplay();
-        _DroidMediaBuffer *newBuf = nullptr;
+        _DroidMediaBuffer *newBuf = m_st->pending;
+        m_st->pending = nullptr;
+        bool cleared = m_st->cleared;
         std::vector<void *> dead;
-        bool cleared;
-        {
-            QMutexLocker l(&m_st->mutex);
-            newBuf = m_st->pending;
-            m_st->pending = nullptr;
-            cleared = m_st->cleared;
-            dead.swap(m_st->deadImages);
-        }
+        dead.swap(m_st->deadImages);
         if (!resolveEglExt() || !ensureGl()) {
             if (newBuf)
                 droid_media_buffer_release(newBuf, dpy, nullptr);
@@ -153,7 +157,7 @@ public:
         }
         for (void *img : dead)
             pEglDestroyImageKHR(dpy, img);
-        m_st->destroyRetired();   // le immagini che li usavano non ci sono più
+        destroyRetiredLocked();   // le immagini che li usavano non ci sono più
 
         if (newBuf) {
             DroidMediaBufferInfo info;
@@ -176,16 +180,11 @@ public:
             } else {
                 glBindTexture(GL_TEXTURE_EXTERNAL_OES, m_texture);
                 pGlEGLImageTargetTexture2DOES(GL_TEXTURE_EXTERNAL_OES, (GLeglImageOES)img);
-                void *oldImg;
-                _DroidMediaBuffer *oldBuf;
-                {
-                    QMutexLocker l(&m_st->mutex);
-                    oldImg = m_st->currentImage;
-                    oldBuf = m_st->current;
-                    m_st->currentImage = img;
-                    m_st->current = newBuf;
-                    m_st->cleared = cleared = false;
-                }
+                void *oldImg = m_st->currentImage;
+                _DroidMediaBuffer *oldBuf = m_st->current;
+                m_st->currentImage = img;
+                m_st->current = newBuf;
+                m_st->cleared = cleared = false;
                 m_hasPicture = true;
                 if (oldImg) pEglDestroyImageKHR(dpy, oldImg);
                 if (oldBuf) droid_media_buffer_release(oldBuf, dpy, nullptr);
@@ -195,6 +194,7 @@ public:
             m_hasPicture = false;
         if (!m_hasPicture)
             return;   // niente da disegnare (prima del primo fotogramma o dopo uno stop)
+        guard.unlock();   // da qui in poi solo GL sulla texture, niente buffer
 
         // il riquadro visibile (ritagliato) dentro l'elemento, con le proporzioni
         const float cw = (m_cropR - m_cropL) * m_srcW, ch = (m_cropB - m_cropT) * m_srcH;
@@ -253,6 +253,14 @@ public:
     }
 
 private:
+    // col lucchetto già preso
+    void destroyRetiredLocked()
+    {
+        for (_DroidMediaBuffer *b : m_st->retired)
+            droid_media_buffer_destroy(b);
+        m_st->retired.clear();
+    }
+
     bool ensureGl()
     {
         if (m_program)
