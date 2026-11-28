@@ -4,9 +4,9 @@ import RooTree
 import "."
 
 // Il lettore video (0.9.9, richiesta dell'utente del 28/11): a tutto schermo
-// come il visore delle immagini; un tocco mostra e nasconde le barre, il disco
-// al centro avvia e ferma, la barra in basso dice dove si è e ci si sposta
-// trascinando. Tirando giù il video scende il menù a tendina. Tornando a
+// come il visore delle immagini; un tocco mostra e nasconde le barre, in basso
+// ci sono avvia/ferma e la barra che dice dove si è (ci si sposta trascinando);
+// un doppio tocco sul video avvia e ferma. Tirando giù il video scende il menù a tendina. Tornando a
 // un'altra app il video si ferma.
 Popup {
     id: viewer
@@ -92,21 +92,6 @@ Popup {
                 y: (pull.height - height) / 2
                 running: viewer.opened && !player.ready && player.error === ""
             }
-            // il disco grande al centro: avvia / ferma. Dentro la Flickable:
-            // un tiro che parte da qui apre lo stesso il menù (fuori, il disco
-            // si prendeva il dito, visto col banco)
-            IconButton {
-                id: bigPlay
-                objectName: "bigPlay"
-                width: 96 * Style.dp
-                height: width
-                x: (pull.width - width) / 2
-                y: (pull.height - height) / 2
-                discScale: 1
-                visible: viewer.chrome && player.error === ""
-                icon: player.playing ? "pause" : "play"
-                onClicked: player.playing ? player.pause() : player.play()
-            }
             Text {
                 font.family: Style.fontFamily
                 x: pull.width * 0.1
@@ -155,10 +140,19 @@ Popup {
             visible: viewer.chrome && player.error === ""
             led: "top"
             ledWidth: width * 0.3
+            // avvia / ferma, a sinistra della barra (prima era un disco grande
+            // al centro del video: copriva l'immagine, utente 28/11)
+            IconButton {
+                id: playButton
+                objectName: "playButton"
+                anchors { left: parent.left; leftMargin: 2 * Style.dp; verticalCenter: parent.verticalCenter }
+                icon: player.playing ? "pause" : "play"
+                onClicked: player.playing ? player.pause() : player.play()
+            }
             Text {
                 id: now
                 font.family: Style.fontFamily
-                anchors { left: parent.left; leftMargin: Style.margin; verticalCenter: parent.verticalCenter }
+                anchors { left: playButton.right; leftMargin: 2 * Style.dp; verticalCenter: parent.verticalCenter }
                 width: 52 * Style.dp
                 text: viewer.clock(seekArea.pressed ? seekArea.target : player.position)
                 color: Style.text
