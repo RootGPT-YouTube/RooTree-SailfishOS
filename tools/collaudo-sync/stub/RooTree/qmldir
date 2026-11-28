@@ -7,3 +7,4 @@ singleton Opener 1.0 Opener.qml
 FolderModel 1.0 FolderModel.qml
 SearchModel 1.0 SearchModel.qml
 VideoPlayer 1.0 VideoPlayer.qml
+singleton Pdf 1.0 Pdf.qml

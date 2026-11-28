@@ -22,6 +22,7 @@
 #include "syncs.h"
 #include "thumbnailer.h"
 #include "videoplayer.h"
+#include "pdf.h"
 
 namespace {
 // Un crash (SIGBUS, SIGSEGV…) lascia nel registro dove è successo: sul telefono
@@ -126,10 +127,14 @@ int main(int argc, char *argv[])
     qmlRegisterSingletonInstance("RooTree", 1, 0, "Syncs", &syncs);
     Opener opener;
     qmlRegisterSingletonInstance("RooTree", 1, 0, "Opener", &opener);
+    Pdf pdf;
+    qmlRegisterSingletonInstance("RooTree", 1, 0, "Pdf", &pdf);
 
     QQmlApplicationEngine engine;
     engine.addImageProvider(QStringLiteral("thumb"), new ThumbProvider(false));
     engine.addImageProvider(QStringLiteral("picture"), new ThumbProvider(true));
+    // il lettore PDF (0.9.9): le pagine disegnate da poppler
+    engine.addImageProvider(QStringLiteral("pdfpage"), new PdfPageProvider);
     // come «dolphin <cartella>»: si apre lì, altrimenti nella home
     const QStringList args = app.arguments();
     const QString start = args.size() > 1 && QDir(args.at(1)).exists() ? QDir(args.at(1)).absolutePath()

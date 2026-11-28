@@ -310,6 +310,38 @@ tap("Nel cestino")
 check(removed()[-1:] == ["trash:" + MEDIA + "/film.mp4"] and not shown(obj("player")), "video: Elimina → nel cestino e il lettore si chiude")
 check(player.property("source") == "" and player.property("playing") is False, "chiuso il lettore, il file è rilasciato")
 
+# ── PDF (0.9.9-5): nel lettore di RooTree, non in un'app esterna ─────────
+n = len(calls())
+tap("doc.pdf")
+wait(400)
+pl = obj("pdfList")
+check(pl is not None and shown(pl), "toccando doc.pdf si apre il lettore PDF di RooTree")
+check(len(calls()) == n, "nessuna app esterna aperta")
+check(find("Pagina 1 / 3") is not None, "il titolo dice «Pagina 1 / 3»")
+shot("10-pdf")
+# scorrendo verso il basso si passa alla pagina dopo
+x0, y0 = gx, 700
+QTest.touchEvent(w, dev).press(0, QPoint(x0, y0), w).commit(); wait(16)
+for k in range(1, 21):
+    QTest.touchEvent(w, dev).move(0, QPoint(x0, y0 - 25 * k), w).commit(); wait(20)
+for _ in range(5):
+    QTest.touchEvent(w, dev).move(0, QPoint(x0, y0 - 500), w).commit(); wait(50)
+QTest.touchEvent(w, dev).release(0, QPoint(x0, y0 - 500), w).commit(); wait(800)
+check(find("Pagina 2 / 3") is not None, "scorrendo si arriva a pagina 2")
+# di nuovo in cima, e il menù a tendina
+pl.setProperty("contentY", 0); wait(200)
+at, dist = pull_until(gx, 300, "Condividi", snap="11-pdf-tendina")
+check(at == "Condividi" and calls()[-1:] == ["share:" + MEDIA + "/doc.pdf"], "PDF: Condividi dal menù a tendina (%s)" % calls()[-1:])
+# doppio tocco: ingrandisce
+QTest.touchEvent(w, dev).press(0, QPoint(gx, 500), w).commit(); wait(30)
+QTest.touchEvent(w, dev).release(0, QPoint(gx, 500), w).commit(); wait(80)
+QTest.touchEvent(w, dev).press(0, QPoint(gx, 500), w).commit(); wait(30)
+QTest.touchEvent(w, dev).release(0, QPoint(gx, 500), w).commit(); wait(500)
+check(find("Pagina 1 / 3 · 250%") is not None or any((it.property("text") or "").endswith("250%") for it in items() if shown(it)), "doppio tocco: 250%")
+shot("12-pdf-zoom")
+close_viewer()
+check(not shown(obj("pdfList")), "il lettore PDF si chiude")
+
 # ── archivio ────────────────────────────────────────────────────────────────
 tap("pacco.zip")
 wait(300)

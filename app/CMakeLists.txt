@@ -44,6 +44,7 @@ qt_add_executable(harbour-rootree
     src/syncs.cpp src/syncs.h
     src/thumbnailer.cpp src/thumbnailer.h
     src/videoplayer.cpp src/videoplayer.h
+    src/pdf.cpp src/pdf.h
     src/droid/droidcodec.cpp src/droid/droidcodec.h
     src/droid/droidcodecbackend.cpp src/droid/droidcodecbackend.h
     src/droid/droidvideosink.cpp src/droid/droidvideosink.h

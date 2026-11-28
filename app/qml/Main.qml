@@ -306,6 +306,11 @@ Window {
             textViewer.openFor(e.path)
         else if (e.category === "video")
             videoViewer.openFor(e.path, { name: e.name, size: e.size, mtime: e.mtime })
+        // 0.9.9: i PDF nel lettore di RooTree (prima andavano a un'app esterna)
+        else if (e.category === "pdf" || mime === "application/pdf") {
+            pdfViewer.deletable = cached !== true
+            pdfViewer.openFor(e.path)
+        }
         else if (!Opener.openDefault(e.path)) {
             if (mime.indexOf("text/") === 0)
                 textViewer.openFor(e.path)
@@ -1808,6 +1813,13 @@ Window {
             if (key !== "delete") videoViewer.pausePlayback()
             win.fileAction(key, p, function () { videoViewer.close() })
         }
+    }
+    PdfViewer {
+        id: pdfViewer
+        property bool deletable: true
+        menuModel: win.fileMenu(path, deletable)
+        onOpenWithRequested: function (p) { openWith.openFor(p) }
+        onMenuTriggered: function (key, p) { win.fileAction(key, p, function () { pdfViewer.close() }) }
     }
     TextViewer {
         id: textViewer

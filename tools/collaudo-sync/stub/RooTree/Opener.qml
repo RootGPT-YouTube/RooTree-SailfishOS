@@ -5,7 +5,7 @@ QtObject {
     property var calls: []
     function log(c) { calls = calls.concat([c]) }
     function actions(p) { return [] }
-    function mimeType(p) { return /\.txt$/.test(p) ? "text/plain" : /\.jpg$/.test(p) ? "image/jpeg" : /\.mp4$/.test(p) ? "video/mp4" : "" }
+    function mimeType(p) { return /\.txt$/.test(p) ? "text/plain" : /\.jpg$/.test(p) ? "image/jpeg" : /\.mp4$/.test(p) ? "video/mp4" : /\.pdf$/.test(p) ? "application/pdf" : "" }
     function lastError() { return "" }
     function openDefault(p) { log("open:" + p); return true }
     function share(l) { log("share:" + l.join(",")); return true }
