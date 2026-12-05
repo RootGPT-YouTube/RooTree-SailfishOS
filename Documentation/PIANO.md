@@ -627,4 +627,6 @@ Dopo ogni fase ci si ferma e si avvisa l'utente (25/10).
     (`x-scheme-handler/http` o `WebBrowser` nel .desktop: Tooter escluso), scelti ogni volta (scelta dell'utente al posto
     di un visore interno), più «Vedi il sorgente».
   - Verifica: banco `collaudo-tendina` con le prove nuove TUTTO OK (anche schede e sync); installata sul POCO.
-    ⏳ prova col dito. `collaudo-editor` non carica il QML già da prima (stub da aggiornare).
+    ✅ utente: «Funziona» (prova con una pagina HTML in Documenti). `collaudo-editor` non carica il QML già da prima
+    (stub da aggiornare).
+- **05/12 — 0.9.10-1 (commit `249df98`)**: solo il cambio di versione della 0.9.9-7, aarch64 + armv7hl, per la release.
