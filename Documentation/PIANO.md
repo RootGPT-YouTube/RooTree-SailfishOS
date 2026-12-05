@@ -618,3 +618,13 @@ Dopo ogni fase ci si ferma e si avvisa l'utente (25/10).
     «funziona» (video H.264 720p in HW fluido, PDF). Gestore dei crash con PC/LR/mappa nel registro.
   - Non provato: tema Sailfish dei visori nuovi, rotazione dei video della fotocamera e ripiego GStreamer sul telefono,
     armv7hl su un telefono. Corretto anche: icona delle cartelle vuote persa dalla 0.9.8-1 (`pane.fm.png`).
+- **05/12 — 0.9.9-7 (commit `837e1b8`): segnalazioni di due utenti del 29/11.**
+  - **Menù a tendina meno sensibile**: si arma solo se il trascinamento parte col contenuto in cima (non più scorrendo
+    in su e sbattendo contro il bordo); una voce vale se tenuta 180 ms; «Elimina» 800 ms, con la fascia che si riempie.
+  - **Zoom PDF preciso**: Flickable + Repeater con geometria esatta proporzionale allo zoom (prima una ListView che stimava
+    l'altezza), punto fra le dita fissato a inizio pizzico; pagine caricate solo vicino alla vista, texture ≤ 4096 px.
+  - **Pagine web nel browser**: .html/.htm/.xhtml/.shtml/.mhtml ⇒ foglio «Apri nel browser» con i soli browser
+    (`x-scheme-handler/http` o `WebBrowser` nel .desktop: Tooter escluso), scelti ogni volta (scelta dell'utente al posto
+    di un visore interno), più «Vedi il sorgente».
+  - Verifica: banco `collaudo-tendina` con le prove nuove TUTTO OK (anche schede e sync); installata sul POCO.
+    ⏳ prova col dito. `collaudo-editor` non carica il QML già da prima (stub da aggiornare).
