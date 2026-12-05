@@ -54,7 +54,10 @@ I hereby disclaim any and all responsibility for the application, its functional
   hardware decoder (the engine of RooTheater, with a software fallback), PDFs
   scroll page by page with pinch-zoom.
 - **Pull-down menu** in the viewers, as in Sailfish OS: Open, Open with…,
-  Share, Delete (also inside an archive, for the archive itself).
+  Share, Delete (also inside an archive, for the archive itself); Delete must
+  be held a moment before it counts.
+- **Web pages** (.html) open in the browser you pick each time, or as source
+  in the editor.
 - **Archives**: create and extract ZIP, TAR (gz, bz2, xz, zst) and 7z, browse
   an archive like a folder; RAR, ISO and cpio are extracted through the
   system's `bsdtar`.
@@ -155,7 +158,10 @@ Con la presente declino ogni responsabilità relativa all'applicazione, al suo f
   hardware del telefono (il motore di RooTheater, con ripiego in software), i
   PDF si scorrono pagina dopo pagina con lo zoom a due dita.
 - **Menù a tendina** nei visori, come in Sailfish OS: Apri, Apri con…,
-  Condividi, Elimina (anche dentro un archivio, per l'archivio stesso).
+  Condividi, Elimina (anche dentro un archivio, per l'archivio stesso);
+  Elimina va tenuta un attimo prima di valere.
+- **Pagine web** (.html) aperte nel browser scelto ogni volta, o come sorgente
+  nell'editor.
 - **Archivi**: crea ed estrai ZIP, TAR (gz, bz2, xz, zst) e 7z, sfoglia un
   archivio come una cartella; RAR, ISO e cpio si estraggono con il `bsdtar`
   di sistema.
