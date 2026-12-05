@@ -147,7 +147,7 @@ QVariantMap Opener::desktopEntry(const QString &id) const
 {
     // Name[it], Name[it_IT] o Name, e Icon, dalla sezione [Desktop Entry]
     QFile f(QStringLiteral("/usr/share/applications/%1.desktop").arg(id));
-    QString name, local, icon, catalog, logicalId;
+    QString name, local, icon, catalog, logicalId, mimes, categories;
     const QString lang = QLocale().name();
     const QString keyFull = QStringLiteral("Name[%1]").arg(lang);
     const QString keyShort = QStringLiteral("Name[%1]").arg(lang.left(2));
@@ -177,13 +177,21 @@ QVariantMap Opener::desktopEntry(const QString &id) const
                 catalog = value;
             else if (key == QLatin1String("X-MeeGo-Logical-Id"))
                 logicalId = value;
+            else if (key == QLatin1String("MimeType"))
+                mimes = value;
+            else if (key == QLatin1String("Categories"))
+                categories = value;
         }
     }
     if (local.isEmpty() && !catalog.isEmpty() && !logicalId.isEmpty())
         local = catalogName(catalog, logicalId);
     return {{QStringLiteral("id"), id},
             {QStringLiteral("name"), !local.isEmpty() ? local : (!name.isEmpty() ? name : id)},
-            {QStringLiteral("icon"), iconPath(icon)}};
+            {QStringLiteral("icon"), iconPath(icon)},
+            // un browser vero apre gli indirizzi http (Tooter, per dire, prende
+            // text/html e https ma non è un browser): per il foglio delle pagine web
+            {QStringLiteral("browser"), mimes.split(QLatin1Char(';')).contains(QLatin1String("x-scheme-handler/http"))
+                                        || categories.split(QLatin1Char(';')).contains(QLatin1String("WebBrowser"))}};
 }
 
 QVariantList Opener::actions(const QString &path) const

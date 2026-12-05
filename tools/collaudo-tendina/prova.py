@@ -158,9 +158,12 @@ def viewer_open(cls):
             return True
     return False
 
-def pull_until(x, y0, label, limit=700, snap=None):
+def pull_until(x, y0, label, limit=700, snap=None, hold_ms=None):
     """come una persona: tira giù piano finché si accende `label`, si ferma e
-    lascia. Rende la voce accesa al momento di lasciare (None = nessuna)"""
+    lascia. Rende la voce accesa al momento di lasciare (None = nessuna).
+    Dalla 0.9.9-7 la voce va tenuta: 300 ms, Elimina 1100 ms (`hold_ms`)"""
+    if hold_ms is None:
+        hold_ms = 1100 if label == "Elimina" else 300
     QTest.touchEvent(w, dev).press(0, QPoint(x, y0), w).commit(); wait(16)
     got, y = None, y0
     while y < y0 + limit:
@@ -170,7 +173,7 @@ def pull_until(x, y0, label, limit=700, snap=None):
         if m and lit(m) == label:
             got = label
             break
-    for _ in range(6):
+    for _ in range(max(1, hold_ms // 50)):
         QTest.touchEvent(w, dev).move(0, QPoint(x, y), w).commit(); wait(50)
     m = open_menu()
     at = lit(m) if m else None
@@ -240,6 +243,11 @@ for _ in range(5):
 QTest.touchEvent(w, dev).release(0, QPoint(gx, 300), w).commit(); wait(600)
 check(len(calls()) == n and not removed(), "tirato giù e risalito prima di lasciare: non si esegue niente")
 
+# 0.9.9-7: arrivati su Elimina e lasciato subito, non succede niente
+k = len(removed())
+at, dist = pull_until(gx, 300, "Elimina", hold_ms=50)
+wait(200)
+check(find("Spostare nel cestino?") is None and len(removed()) == k, "Elimina appena sfiorata e lasciata: niente conferma, niente eliminato")
 at, dist = pull_until(gx, 300, "Elimina", snap="03b-foto-tendina-elimina")
 check(at == "Elimina", "tirando fino in fondo si accende «Elimina» (dopo %d px di dito)" % dist)
 wait(200)
@@ -332,6 +340,42 @@ check(find("Pagina 2 / 3") is not None, "scorrendo si arriva a pagina 2")
 pl.setProperty("contentY", 0); wait(200)
 at, dist = pull_until(gx, 300, "Condividi", snap="11-pdf-tendina")
 check(at == "Condividi" and calls()[-1:] == ["share:" + MEDIA + "/doc.pdf"], "PDF: Condividi dal menù a tendina (%s)" % calls()[-1:])
+# 0.9.9-7: scorrendo verso l'alto dal mezzo e sbattendo contro la cima, nello
+# stesso trascinamento, il menù non scende
+pl.setProperty("contentY", 400); wait(200)
+QTest.touchEvent(w, dev).press(0, QPoint(gx, 250), w).commit(); wait(16)
+opened = False
+for k in range(1, 81):
+    QTest.touchEvent(w, dev).move(0, QPoint(gx, 250 + 8 * k), w).commit(); wait(20)
+    opened = opened or open_menu() is not None
+for _ in range(25):
+    QTest.touchEvent(w, dev).move(0, QPoint(gx, 890), w).commit(); wait(50)
+    opened = opened or open_menu() is not None
+n = len(calls())
+QTest.touchEvent(w, dev).release(0, QPoint(gx, 890), w).commit(); wait(800)
+check(pl.property("contentY") < 1 and not opened and len(calls()) == n,
+      "scorrendo in su dal mezzo fino alla cima, nello stesso gesto: il menù non scende")
+# il pizzico: il punto fra le dita resta fermo (scala 2)
+pl.setProperty("contentY", 300); wait(200)
+v = obj("pdfViewerRoot")
+def doc_at(sx, sy):
+    p = pl.mapFromScene(QPointF(sx, sy))
+    z = v.property("zoom")
+    return ((pl.property("contentX") + p.x()) / z, (pl.property("contentY") + p.y()) / z)
+cx, cy = gx + 90, 520
+before = doc_at(cx, cy)
+d0, d1 = 60, 120
+QTest.touchEvent(w, dev).press(0, QPoint(cx - d0, cy), w).press(1, QPoint(cx + d0, cy), w).commit(); wait(30)
+for k in range(1, 21):
+    d = int(d0 + (d1 - d0) * k / 20)
+    QTest.touchEvent(w, dev).move(0, QPoint(cx - d, cy), w).move(1, QPoint(cx + d, cy), w).commit(); wait(25)
+z = v.property("zoom")
+after = doc_at(cx, cy)
+QTest.touchEvent(w, dev).release(0, QPoint(cx - d1, cy), w).release(1, QPoint(cx + d1, cy), w).commit(); wait(500)
+check(1.7 < z < 2.3 and abs(after[0] - before[0]) * z < 6 and abs(after[1] - before[1]) * z < 6,
+      "pizzico: zoom %.2f, il punto fra le dita resta lì (%.1f,%.1f → %.1f,%.1f)" % (z, before[0], before[1], after[0], after[1]))
+shot("12a-pdf-pizzico")
+v.setProperty("zoom", 1); pl.setProperty("contentX", 0); pl.setProperty("contentY", 0); wait(300)
 # doppio tocco: ingrandisce
 QTest.touchEvent(w, dev).press(0, QPoint(gx, 500), w).commit(); wait(30)
 QTest.touchEvent(w, dev).release(0, QPoint(gx, 500), w).commit(); wait(80)
@@ -341,6 +385,24 @@ check(find("Pagina 1 / 3 · 250%") is not None or any((it.property("text") or ""
 shot("12-pdf-zoom")
 close_viewer()
 check(not shown(obj("pdfList")), "il lettore PDF si chiude")
+
+# ── pagine web (0.9.9-7): nel browser, scelto ogni volta ─────────────────
+n = len(calls())
+tap("pagina.html")
+wait(300)
+shot("13-html")
+check(find("Apri nel browser") is not None, "toccando pagina.html: il foglio «Apri nel browser»")
+check(find("RooTitanium") is not None and find("Browser") is not None and find("Tooter") is None,
+      "solo i browser (RooTitanium, Browser), non Tooter")
+check(find("Usa sempre per i file text/html") is None, "niente «usa sempre»: si sceglie ogni volta")
+tap("Browser")
+check(calls()[-1:] == ["openwith:" + MEDIA + "/pagina.html:sailfish-browser"], "scelto Browser: si apre lì (%s)" % calls()[-1:])
+tap("pagina.html")
+wait(300)
+tap("Vedi il sorgente")
+wait(300)
+check(shown(obj("flick")), "«Vedi il sorgente»: il visore del testo")
+close_viewer()
 
 # ── archivio ────────────────────────────────────────────────────────────────
 tap("pacco.zip")

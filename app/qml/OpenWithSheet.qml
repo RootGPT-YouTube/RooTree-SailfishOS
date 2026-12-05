@@ -4,17 +4,29 @@ import "."
 
 // «Apri con»: le app di Sailfish che aprono questo tipo di file (come le
 // chiede libcontentaction), con la possibilità di farne la predefinita.
+// Per le pagine web (0.9.9-7, richiesta dell'utente del 5/12: aprirle subito
+// nel browser, scegliendo ogni volta quale) solo i browser, niente «usa
+// sempre», e in fondo «Vedi il sorgente» per l'editor di RooTree.
 Sheet {
     id: sheet
     property string path
     property string mime
     property var apps: []
-    title: Style.t("Apri con", "Open with")
+    property bool web: false
+    signal sourceRequested(string path)
+    title: web ? Style.t("Apri nel browser", "Open in browser") : Style.t("Apri con", "Open with")
 
-    function openFor(p) {
+    function openFor(p, asWeb) {
         path = p
         mime = Opener.mimeType(p)
-        apps = Opener.actions(p)
+        web = asWeb === true
+        var all = Opener.actions(p)
+        if (web) {
+            var b = all.filter(function (a) { return a.browser })
+            // nessun browser riconosciuto: meglio tutte che niente
+            all = b.length > 0 ? b : all
+        }
+        apps = all
         makeDefault.checked = false
         open()
     }
@@ -84,8 +96,34 @@ Sheet {
             }
         }
     }
+    // pagine web: anche il codice, nell'editor di RooTree
+    Rectangle {
+        visible: sheet.web
+        width: parent.width
+        height: Style.row + 8 * Style.dp
+        color: srcArea.pressed ? Style.pressed : "transparent"
+        Icon {
+            id: srcIcon
+            anchors { left: parent.left; leftMargin: Style.margin + 8 * Style.dp; verticalCenter: parent.verticalCenter }
+            name: "rename"
+            size: 24 * Style.dp
+        }
+        Text {
+            font.family: Style.fontFamily
+            anchors { left: parent.left; leftMargin: Style.margin + 40 * Style.dp + Style.margin; right: parent.right; verticalCenter: parent.verticalCenter }
+            text: Style.t("Vedi il sorgente", "View source")
+            color: Style.text
+            font.pixelSize: Style.fontM
+            elide: Text.ElideRight
+        }
+        MouseArea {
+            id: srcArea
+            anchors.fill: parent
+            onClicked: { sheet.close(); sheet.sourceRequested(sheet.path) }
+        }
+    }
     Item {
-        visible: sheet.apps.length > 1
+        visible: sheet.apps.length > 1 && !sheet.web
         width: parent.width
         height: 44 * Style.dp
         CheckRow {

@@ -7,6 +7,16 @@ import "."
 // scoperta; lasciando il dito si esegue la voce accesa. Tirando poco (o
 // risalendo) non si accende niente e il menù si richiude da solo.
 //
+// Contro le scelte involontarie (segnalazione di due utenti del 29/11: una
+// passata in su arrivava fino a «Elimina»), dalla 0.9.9-7:
+// - il menù si arma solo se il trascinamento COMINCIA col contenuto già in
+//   cima: scorrendo verso l'alto dal mezzo e sbattendo contro il bordo non
+//   scende niente (bisogna lasciare e tirare di nuovo, come in Silica);
+// - una voce vale solo se la si tiene accesa un attimo (holdMs): una passata
+//   veloce che la attraversa e lascia non esegue nulla;
+// - le voci pericolose vanno tenute di più (dangerHoldMs): la fascia si
+//   riempie da sinistra e solo piena la voce è pronta.
+//
 // Funziona con l'«overshoot» di una Flickable: la Flickable va messa con
 // `boundsBehavior: Flickable.DragOverBounds`, `boundsMovement:
 // Flickable.StopAtBounds` (il contenuto non si muove da solo oltre il bordo:
@@ -32,7 +42,15 @@ Item {
     // sposta il contenuto di metà del dito (visto col banco: 120 px di dito,
     // 48 di overshoot oltre la soglia di trascinamento): ×2 = il menù segue il dito
     readonly property real gain: 2
-    readonly property real pull: active && flickable ? Math.min(menuH, Math.max(0, -flickable.verticalOvershoot * gain)) : 0
+    readonly property int holdMs: 180
+    readonly property int dangerHoldMs: 800
+    // il trascinamento è cominciato col contenuto in cima (deciso a ogni nuovo
+    // trascinamento; resta vero mentre il menù si richiude, così si chiude piano)
+    property bool armed: false
+    // quanto la voce accesa è stata tenuta: 0..1 (1 = pronta)
+    property real hold: 0
+    readonly property bool ready: current >= 0 && hold >= 1
+    readonly property real pull: active && armed && flickable ? Math.min(menuH, Math.max(0, -flickable.verticalOvershoot * gain)) : 0
     // la voce accesa, contata dall'alto; -1 = nessuna
     readonly property int current: {
         if (pull <= 0) return -1
@@ -52,14 +70,28 @@ Item {
     Connections {
         target: pm.flickable
         function onDraggingVerticallyChanged() {
-            if (pm.flickable.draggingVertically || !pm.active) return
+            var f = pm.flickable
+            if (f.draggingVertically) {
+                pm.armed = f.contentY <= f.originY + 1
+                return
+            }
+            if (!pm.active) return
             var i = pm.current
-            if (i >= 0 && i < pm.model.length) {
+            if (pm.ready && i >= 0 && i < pm.model.length) {
                 var key = pm.model[i].key
                 Qt.callLater(function () { pm.triggered(key) })
             }
         }
     }
+
+    onCurrentChanged: {
+        holdAnim.stop()
+        hold = 0
+        if (current < 0 || current >= model.length) return
+        holdAnim.duration = model[current].danger ? dangerHoldMs : holdMs
+        holdAnim.start()
+    }
+    NumberAnimation { id: holdAnim; target: pm; property: "hold"; from: 0; to: 1 }
 
     // il pannello è alto quanto tutto il menù e scende dall'alto: si vede la
     // parte di sotto, la più vicina al contenuto
@@ -84,12 +116,22 @@ Item {
                     height: pm.rowH
                     // la voce accesa: una fascia di luce col filo LED sui lati
                     Rectangle {
+                        id: litBand
                         anchors { fill: parent; leftMargin: Style.margin; rightMargin: Style.margin; topMargin: 3 * Style.dp; bottomMargin: 3 * Style.dp }
                         radius: height / 2
                         visible: row.lit
-                        color: modelData.danger ? Style.alpha(Style.danger, 0.22) : Style.accentSoft
+                        color: modelData.danger ? Style.alpha(Style.danger, 0.10) : Style.accentSoft
                         border.color: modelData.danger ? Style.danger : Style.accent
                         border.width: Style.sailfish ? 0 : Math.max(1, 1.5 * Style.dp)
+                        clip: true
+                        // pericolosa: si riempie mentre la si tiene, piena = pronta
+                        Rectangle {
+                            visible: modelData.danger === true
+                            anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
+                            width: parent.width * pm.hold
+                            radius: parent.radius
+                            color: Style.alpha(Style.danger, pm.ready ? 0.40 : 0.25)
+                        }
                     }
                     Row {
                         anchors.centerIn: parent

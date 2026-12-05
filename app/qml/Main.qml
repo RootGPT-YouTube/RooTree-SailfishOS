@@ -302,6 +302,10 @@ Window {
         videoViewer.deletable = cached !== true
         if (e.category === "image" && mime !== "image/svg+xml")
             openImages(e.path)
+        // 0.9.9-7: le pagine web nel browser, scelto ogni volta (richiesta
+        // dell'utente del 5/12); il sorgente resta a un tocco nel foglio
+        else if (/\.(html?|xhtml|shtml|mhtml?)$/i.test(e.path))
+            openWith.openFor(e.path, true)
         else if (e.category === "text" || e.category === "code" || mime === "text/plain")
             textViewer.openFor(e.path)
         else if (e.category === "video")
@@ -1794,7 +1798,7 @@ Window {
         }
     }
 
-    OpenWithSheet { id: openWith }
+    OpenWithSheet { id: openWith; onSourceRequested: function (p) { textViewer.openFor(p) } }
     TrashSheet { id: trashSheet; store: settings; onRestored: win.refreshAll() }
     ImageViewer {
         id: imageViewer

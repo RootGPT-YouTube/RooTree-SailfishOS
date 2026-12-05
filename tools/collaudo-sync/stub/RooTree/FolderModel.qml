@@ -30,6 +30,7 @@ ListModel {
             append({ name: "nota.txt", path: path + "/nota.txt", isDir: false, isLink: false, linkBroken: false, size: 5, mtime: 0, mode: 0, hidden: false, category: "text", selected: false })
             append({ name: "doc.pdf", path: path + "/doc.pdf", isDir: false, isLink: false, linkBroken: false, size: 6, mtime: 0, mode: 0, hidden: false, category: "pdf", selected: false })
             append({ name: "pacco.zip", path: path + "/pacco.zip", isDir: false, isLink: false, linkBroken: false, size: 7, mtime: 0, mode: 0, hidden: false, category: "archive", selected: false })
+            append({ name: "pagina.html", path: path + "/pagina.html", isDir: false, isLink: false, linkBroken: false, size: 8, mtime: 0, mode: 0, hidden: false, category: "code", selected: false })
         }
     }
     function refresh() {}

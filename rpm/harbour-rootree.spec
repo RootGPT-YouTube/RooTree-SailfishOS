@@ -17,7 +17,7 @@
 
 Name:       harbour-rootree
 Version:    0.9.9
-Release:    6
+Release:    7
 Summary:    RooTree — file manager for Sailfish OS
 License:    GPLv3+ and LGPLv3 and BSD and MIT
 Group:      Applications/System
@@ -129,6 +129,17 @@ install -D -m0755 %{stagingdir}/rootree-helper %{buildroot}%{_libexecdir}/%{name
 %{_libexecdir}/%{name}/rootree-helper
 
 %changelog
+* Sat Dec 05 2026 RootGPT <166707820+RootGPT-YouTube@users.noreply.github.com> - 0.9.9-7
+- Menù a tendina meno sensibile: si apre solo tirando giù quando si è già in
+  cima (non più scorrendo verso l'alto e sbattendo contro il bordo), una voce
+  vale solo se la si tiene accesa un attimo, ed «Elimina» va tenuta di più
+  finché la sua fascia non si riempie.
+- Lettore PDF: ingrandendo con due dita il punto fra le dita resta fermo
+  (prima lo zoom finiva altrove); i documenti lunghi caricano solo le pagine
+  vicine.
+- Le pagine web (.html, .htm, .xhtml) si aprono nel browser, scelto ogni volta
+  fra quelli installati; «Vedi il sorgente» le apre nell'editor.
+
 * Sat Nov 28 2026 RootGPT <166707820+RootGPT-YouTube@users.noreply.github.com> - 0.9.9-6
 - Versione finale della 0.9.9: menù a tendina nei visori, lettore video con
   decoder hardware e lettore PDF, provati sul telefono.
