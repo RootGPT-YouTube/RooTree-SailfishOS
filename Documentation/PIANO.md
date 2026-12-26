@@ -630,3 +630,7 @@ Dopo ogni fase ci si ferma e si avvisa l'utente (25/10).
     ✅ utente: «Funziona» (prova con una pagina HTML in Documenti). `collaudo-editor` non carica il QML già da prima
     (stub da aggiornare).
 - **05/12 — 0.9.10-1 (commit `249df98`)**: solo il cambio di versione della 0.9.9-7, aarch64 + armv7hl, per la release.
+- **26/12 — 0.9.10-2**: chiavetta in un formato senza driver ⇒ frase chiara col nome del file system («NTFS», «Btrfs»…)
+  invece dell'errore di udisks (`is_unsupported` in storage.rs, prefisso `NONSUPPORTATO:`, `fsLabel` in Main.qml).
+  Nata da una chiavetta NTFS sul POCO, curata a parte con il pacchetto `ntfs-3g`. Verifica: test Rust col testo vero di
+  udisks, sintassi QML; messaggio non ancora visto sullo schermo (serve una chiavetta in un formato non supportato).

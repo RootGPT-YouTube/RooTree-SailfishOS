@@ -852,6 +852,12 @@ fn is_enomem(e: &str) -> bool {
     e.contains("Cannot allocate memory")
 }
 
+/// Il sistema non ha il driver di questo file system (né nel kernel né come
+/// aiutante mount.<tipo>): riprovare o liberare memoria non serve.
+pub(crate) fn is_unsupported(e: &str) -> bool {
+    e.contains("not configured in kernel") || e.contains("unknown filesystem type")
+}
+
 /// Il testo di udisks dopo «at»: dove l'ha montata.
 fn mounted_at(t: &str) -> String {
     t.rsplit(" at ").next().unwrap_or("").trim().trim_end_matches('.').to_string()
@@ -879,6 +885,8 @@ fn mount_now(dev: &str, fstype: &str) -> Result<String, String> {
             })
         }
         Err(e) if is_enomem(&e) => Err("MEMORIA:".to_string() + &e),
+        // l'interfaccia ne fa una frase col nome del file system
+        Err(e) if !fstype.is_empty() && is_unsupported(&e) => Err("NONSUPPORTATO:".to_string() + fstype),
         Err(e) => Err(e),
     }
 }

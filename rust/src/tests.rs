@@ -1339,3 +1339,16 @@ fn etichetta_udev_decodificata() {
     assert_eq!(crate::storage::udev_unescape("android"), "android");
     assert_eq!(crate::storage::udev_unescape(r"fine\x2"), r"fine\x2");
 }
+
+#[test]
+fn montaggio_senza_driver_riconosciuto() {
+    use crate::storage::is_unsupported;
+    // il testo vero di udisks 2.10 sul POCO con una chiavetta NTFS (26/12/2026)
+    assert!(is_unsupported(
+        "Error mounting /dev/sdd1: GDBus.Error:org.freedesktop.UDisks2.Error.Failed: Error mounting /dev/sdd1 at \
+         /run/media/defaultuser/0123456789ABCDEF: Filesystem type ntfs not configured in kernel."
+    ));
+    assert!(is_unsupported("mount: unknown filesystem type 'btrfs'"));
+    assert!(!is_unsupported("Error mounting /dev/sdd1: Cannot allocate memory"));
+    assert!(!is_unsupported("Error mounting /dev/sdd1: wrong fs type, bad option, bad superblock on /dev/sdd1"));
+}

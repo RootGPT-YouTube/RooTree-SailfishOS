@@ -17,7 +17,7 @@
 
 Name:       harbour-rootree
 Version:    0.9.10
-Release:    1
+Release:    2
 Summary:    RooTree — file manager for Sailfish OS
 License:    GPLv3+ and LGPLv3 and BSD and MIT
 Group:      Applications/System
@@ -129,6 +129,11 @@ install -D -m0755 %{stagingdir}/rootree-helper %{buildroot}%{_libexecdir}/%{name
 %{_libexecdir}/%{name}/rootree-helper
 
 %changelog
+* Sat Dec 26 2026 RootGPT <166707820+RootGPT-YouTube@users.noreply.github.com> - 0.9.10-2
+- Se il telefono non ha il driver per il formato di una chiavetta (per esempio
+  Btrfs, o NTFS dove manca ntfs-3g), RooTree lo dice con parole semplici invece
+  di mostrare l'errore del sistema.
+
 * Sat Dec 05 2026 RootGPT <166707820+RootGPT-YouTube@users.noreply.github.com> - 0.9.10-1
 - Versione 0.9.10: menù a tendina meno sensibile, zoom dei PDF preciso e
   pagine web aperte nel browser scelto, provati sul telefono.

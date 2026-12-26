@@ -78,6 +78,12 @@ Window {
         var own = folderSortMap()[path]
         return own ? own : { k: settings.sortKey, d: settings.descending, f: settings.dirsFirst }
     }
+    /// Il nome di un file system come lo conosce la gente (udev dice «ntfs», «hfsplus»…).
+    function fsLabel(t) {
+        var names = { ntfs: "NTFS", exfat: "exFAT", vfat: "FAT32", btrfs: "Btrfs", xfs: "XFS", f2fs: "F2FS",
+                      hfs: "HFS", hfsplus: "HFS+ (Mac)", apfs: "APFS (Mac)", iso9660: "ISO 9660", udf: "UDF" }
+        return names[t] || t
+    }
     // cambiare cartella: prima il suo ordine, poi il percorso (una lettura sola)
     function setPath(path) {
         var s = sortOf(path)
@@ -920,7 +926,11 @@ Window {
                                              "The system cannot find enough free memory to mount it: restart the phone and try again.")
                                    : Style.t("Il sistema non trova abbastanza memoria libera per montarla: accendi la modalità root e riprova (RooTree libera la memoria da solo), oppure riavvia il telefono.",
                                              "The system cannot find enough free memory to mount it: turn on root mode and try again (RooTree frees the memory by itself), or restart the phone."), true)
-                    else
+                    else if (error.indexOf("NONSUPPORTATO:") === 0) {
+                        var fsName = win.fsLabel(error.substring(14))
+                        toast.show(Style.t("Questo telefono non sa leggere le memorie in formato " + fsName + ": manca il driver.",
+                                           "This phone cannot read drives in the " + fsName + " format: the driver is missing."), true)
+                    } else
                         toast.show(Style.t("Non riesco a montarla: ", "Cannot mount it: ") + error, true)
                 }
             } else {
